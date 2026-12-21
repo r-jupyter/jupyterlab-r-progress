@@ -45,7 +45,8 @@ export class ProgressTracker<H> {
 
   /**
    * Starts a progress, on its own comm, for a request that `host` locates. A
-   * request that already has progresses keeps the host it had.
+   * request that already has progresses keeps the host it had. `comm`
+   * identifies the progress among all kernels' progresses.
    */
   start(
     kernel: string,

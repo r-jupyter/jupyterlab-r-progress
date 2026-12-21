@@ -94,7 +94,23 @@ function registerTarget(
   kernel.disposed.connect(() => {
     tracker.endKernel(kernel.id);
   });
+  // The requests whose end, or whose cell's, this page watches: once each.
+  const watched = new Set<string>();
   kernel.registerCommTarget(COMM_TARGET, (comm, msg) => {
+    // The request the progress belongs to. Progress of a request this page
+    // didn't send is another frontend's: left alone, comm included, before
+    // looking at it, since that frontend may speak versions this one doesn't.
+    const request = (msg.parent_header as { msg_id?: string }).msg_id;
+    if (!request) {
+      return;
+    }
+    const found = tracker.hostOf(request)
+      ? null
+      : findCell(cells, kernel.id, request);
+    const cell = tracker.hostOf(request) ?? found?.cell;
+    if (!cell) {
+      return;
+    }
     const result = parseOpen(msg.content.data);
     if (!result.ok) {
       console.warn(
@@ -107,35 +123,30 @@ function registerTarget(
       );
       return;
     }
-    // The request the progress belongs to. Progress of a request this page
-    // didn't send is another frontend's: left alone, comm included.
-    const request = (msg.parent_header as { msg_id?: string }).msg_id;
-    if (!request) {
-      return;
-    }
-    let cell = tracker.hostOf(request);
-    if (!cell) {
-      const found = findCell(cells, kernel.id, request);
-      if (!found) {
-        return;
-      }
-      cell = found.cell;
+    if (found && !watched.has(request)) {
       // Progress never outlives the request, nor its cell.
-      const end = () => tracker.endRequest(request);
+      watched.add(request);
+      const end = () => {
+        watched.delete(request);
+        found.cell.disposed.disconnect(end);
+        tracker.endRequest(request);
+      };
       found.future.done.then(end, end);
-      cell.disposed.connect(end);
+      found.cell.disposed.connect(end);
     }
-    tracker.start(kernel.id, request, cell, comm.commId, result.progress);
+    // Comm ids are unique to a kernel, not across kernels.
+    const id = `${kernel.id}/${comm.commId}`;
+    tracker.start(kernel.id, request, cell, id, result.progress);
     comm.onMsg = msg => {
       const message = parseMessage(msg.content.data);
       if (message?.method === 'update') {
-        tracker.update(comm.commId, message.update);
+        tracker.update(id, message.update);
       } else if (message?.method === 'end') {
-        tracker.end(comm.commId, message.status);
+        tracker.end(id, message.status);
       }
     };
     comm.onClose = () => {
-      tracker.end(comm.commId, 'aborted');
+      tracker.end(id, 'aborted');
     };
   });
 }

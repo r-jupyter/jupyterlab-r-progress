@@ -264,6 +264,9 @@ test.describe(`progress from the ${KERNEL} kernel`, () => {
     await expect(bar(page, 'cli')).toHaveAttribute('aria-valuemax', '20');
     await finished(page, 'cli');
     await expect(bar(page, 'cli')).toHaveCount(0);
+    // The computation itself succeeded: no error, no output.
+    const saved = await savedCells(page);
+    expect(saved[cell('cli')].outputs).toEqual([]);
   });
 
   test('the bar stays on the cell that runs, wherever the user goes', async ({
@@ -306,6 +309,40 @@ test.describe(`progress from the ${KERNEL} kernel`, () => {
     await expect(bar(page, 'long')).toHaveCount(1, { timeout: 15000 });
     await expect(bar(page, 'short')).toHaveCount(0);
     await finished(page, 'long');
+  });
+
+  test("progress of a request this page didn't send is left alone", async ({
+    page,
+    tmpPath
+  }) => {
+    test.skip(KERNEL !== 'python3', 'Observes the comm from Python');
+    await openNotebook(page, tmpPath, 'foreign.ipynb');
+    // A request without a cell, as another frontend's would be, whose
+    // progress speaks a version this page doesn't.
+    await page.evaluate(async () => {
+      const panel = (window as any).jupyterapp.shell.currentWidget;
+      const kernel = panel.sessionContext.session.kernel;
+      const code = [
+        'closed = []',
+        'c = create_comm(target_name="r-jupyter.progress", data={"version": 99})',
+        'c.on_close(lambda msg: closed.append(msg))'
+      ].join('\n');
+      await kernel.requestExecute({ code }).done;
+    });
+    const result = await page.evaluate(async () => {
+      const panel = (window as any).jupyterapp.shell.currentWidget;
+      const kernel = panel.sessionContext.session.kernel;
+      let text = '';
+      const future = kernel.requestExecute({ code: 'print(len(closed))' });
+      future.onIOPub = (msg: any) => {
+        if (msg.header.msg_type === 'stream') {
+          text += msg.content.text;
+        }
+      };
+      await future.done;
+      return text.trim();
+    });
+    expect(result).toBe('0');
   });
 
   test('an interrupt ends the bar', async ({ page, tmpPath }) => {
