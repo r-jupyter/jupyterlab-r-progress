@@ -107,8 +107,10 @@ it.
 - **The request ends.** When the kernel replies to the request, whether it
   succeeded, failed or was interrupted, the frontend ends every progress of
   the request that is still running, as aborted unless the kernel ended it.
-  Progress therefore never outlives the code that reported it, even if the
-  kernel never says it ended.
+  It closes the comms of its own requests that are still open, with
+  `{"reason": "request-ended"}`: the kernel left them open, as when code
+  failed before it could end its progress. Progress therefore never outlives
+  the code that reported it, even if the kernel never says it ended.
 - **Restart and shutdown.** A frontend ends a kernel's progresses when the
   kernel restarts, dies or shuts down.
 - **Requests from elsewhere.** A frontend shows only the progresses of the

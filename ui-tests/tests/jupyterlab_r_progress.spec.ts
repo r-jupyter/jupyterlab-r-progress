@@ -151,6 +151,21 @@ async function savedCells(page: IJupyterLabPageFixture) {
  * server's REST API, from the test rather than the page: galata's tracking of
  * the page's kernel requests fails on the empty body of an interrupt's reply.
  */
+/** Replaces the source of a cell of the current notebook. */
+async function setSource(
+  page: IJupyterLabPageFixture,
+  index: number,
+  source: string
+) {
+  await page.evaluate(
+    ({ index, source }) => {
+      const panel = (window as any).jupyterapp.shell.currentWidget;
+      panel.content.widgets[index].model.sharedModel.setSource(source);
+    },
+    { index, source }
+  );
+}
+
 async function kernelAction(
   page: IJupyterLabPageFixture,
   action: 'interrupt' | 'restart'
@@ -345,31 +360,74 @@ test.describe(`progress from the ${KERNEL} kernel`, () => {
     expect(result).toBe('0');
   });
 
-  test('an interrupt ends the bar', async ({ page, tmpPath }) => {
-    await openNotebook(page, tmpPath, 'interrupt.ipynb');
-    await run(page, 'long', false);
-    await expect(bar(page, 'long')).toHaveCount(1);
-    await kernelAction(page, 'interrupt');
-    await expect(bar(page, 'long')).toHaveCount(0, { timeout: 10000 });
-    await finished(page, 'long');
-
-    // Progress works again afterwards.
-    await run(page, 'long', false);
-    await expect(bar(page, 'long')).toHaveCount(1);
-    await finished(page, 'long');
-  });
-
-  test('a kernel restart ends the bar', async ({ page, tmpPath }) => {
-    await openNotebook(page, tmpPath, 'restart.ipynb');
-    await run(page, 'long', false);
-    await expect(bar(page, 'long')).toHaveCount(1);
-    await kernelAction(page, 'restart');
-    await expect(bar(page, 'long')).toHaveCount(0, { timeout: 15000 });
-
-    // And progress works on the new kernel.
-    await run(page, 'setup');
+  test('comms the kernel leaves open are closed when the cell ends', async ({
+    page,
+    tmpPath
+  }) => {
+    test.skip(KERNEL !== 'python3', 'Observes the comm from Python');
+    await openNotebook(page, tmpPath, 'abandoned.ipynb');
+    // Code that fails before it ends its progress or closes its comm.
+    await setSource(
+      page,
+      cell('short'),
+      [
+        'closed = []',
+        'c = create_comm(target_name="r-jupyter.progress", data={"version": 1, "total": 3})',
+        'c.on_close(lambda msg: closed.append(msg["content"]["data"]))',
+        'time.sleep(1)',
+        'raise ValueError("boom")'
+      ].join('\n')
+    );
     await run(page, 'short', false);
+    await expect(bar(page, 'short')).toHaveCount(1);
     await finished(page, 'short');
     await expect(bar(page, 'short')).toHaveCount(0);
+    await setSource(page, cell('long'), 'print(closed)');
+    await run(page, 'long');
+    await expect(
+      cells(page).nth(cell('long')).locator('.jp-OutputArea-output')
+    ).toHaveText("[{'reason': 'request-ended'}]");
+  });
+
+  // These run one after the other. A restarted kernel sometimes never gets
+  // back to idle in JupyterLab 4.7 (seen without this extension too), which
+  // the last step of the restart test waits for: they get retries.
+  test.describe('kernel lifecycle', () => {
+    test.describe.configure({ mode: 'default', retries: 2 });
+
+    test('an interrupt ends the bar', async ({ page, tmpPath }) => {
+      await openNotebook(page, tmpPath, 'interrupt.ipynb');
+      await run(page, 'long', false);
+      await expect(bar(page, 'long')).toHaveCount(1);
+      await kernelAction(page, 'interrupt');
+      await expect(bar(page, 'long')).toHaveCount(0, { timeout: 10000 });
+      await finished(page, 'long');
+
+      // Progress works again afterwards.
+      await run(page, 'long', false);
+      await expect(bar(page, 'long')).toHaveCount(1);
+      await finished(page, 'long');
+    });
+
+    test('a kernel restart ends the bar', async ({ page, tmpPath }) => {
+      await openNotebook(page, tmpPath, 'restart.ipynb');
+      await run(page, 'long', false);
+      await expect(bar(page, 'long')).toHaveCount(1);
+      await kernelAction(page, 'restart');
+      await expect(bar(page, 'long')).toHaveCount(0, { timeout: 15000 });
+
+      // And progress works on the new kernel, once it is ready.
+      await page.waitForFunction(
+        () =>
+          (window as any).jupyterapp.shell.currentWidget.sessionContext.session
+            ?.kernel?.status === 'idle',
+        undefined,
+        { timeout: 30000 }
+      );
+      await run(page, 'setup');
+      await run(page, 'short', false);
+      await finished(page, 'short');
+      await expect(bar(page, 'short')).toHaveCount(0);
+    });
   });
 });

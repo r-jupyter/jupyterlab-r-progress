@@ -94,8 +94,9 @@ function registerTarget(
   kernel.disposed.connect(() => {
     tracker.endKernel(kernel.id);
   });
-  // The requests whose end, or whose cell's, this page watches: once each.
-  const watched = new Set<string>();
+  // The requests whose end, or whose cell's, this page watches, with the
+  // comms of their progresses that are still open.
+  const watched = new Map<string, Set<Kernel.IComm>>();
   kernel.registerCommTarget(COMM_TARGET, (comm, msg) => {
     // The request the progress belongs to. Progress of a request this page
     // didn't send is another frontend's: left alone, comm included, before
@@ -124,12 +125,20 @@ function registerTarget(
       return;
     }
     if (found && !watched.has(request)) {
-      // Progress never outlives the request, nor its cell.
-      watched.add(request);
+      // Progress never outlives the request, nor its cell. The comms the
+      // kernel left open are closed: their progress is over (PROTOCOL.md,
+      // "Lifecycle").
+      watched.set(request, new Set());
       const end = () => {
+        const open = watched.get(request) ?? new Set<Kernel.IComm>();
         watched.delete(request);
         found.cell.disposed.disconnect(end);
         tracker.endRequest(request);
+        for (const comm of open) {
+          if (!comm.isDisposed) {
+            comm.close({ reason: 'request-ended' });
+          }
+        }
       };
       found.future.done.then(end, end);
       found.cell.disposed.connect(end);
@@ -137,6 +146,7 @@ function registerTarget(
     // Comm ids are unique to a kernel, not across kernels.
     const id = `${kernel.id}/${comm.commId}`;
     tracker.start(kernel.id, request, cell, id, result.progress);
+    watched.get(request)?.add(comm);
     comm.onMsg = msg => {
       const message = parseMessage(msg.content.data);
       if (message?.method === 'update') {
@@ -146,6 +156,7 @@ function registerTarget(
       }
     };
     comm.onClose = () => {
+      watched.get(request)?.delete(comm);
       tracker.end(id, 'aborted');
     };
   });
