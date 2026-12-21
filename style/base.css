@@ -1,0 +1,101 @@
+/*
+    Progress reported by kernels, as a thin bar along the bottom edge of the
+    input of the cell that runs, like a browser's loading indicator. The bar
+    is drawn over the cell: nothing moves when it comes or goes.
+
+    See the JupyterLab Developer Guide for useful CSS Patterns:
+    https://jupyterlab.readthedocs.io/en/stable/developer/css.html
+*/
+
+.jp-r-ProgressHost {
+  --jp-r-progress-height: 3px;
+  --jp-r-progress-color: var(--jp-brand-color1);
+
+  position: relative;
+}
+
+/*
+    The bar is taller than what it draws, so that its tooltip is easier to
+    reach. Only the fill and a faint track are visible.
+*/
+.jp-r-ProgressBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--jp-r-progress-height) + 3px);
+  z-index: 1;
+  overflow: hidden;
+  animation: jp-r-progress-enter 200ms ease-out;
+  transition: opacity 300ms ease-in 100ms;
+}
+
+.jp-r-ProgressBar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--jp-r-progress-height);
+  background: var(--jp-r-progress-color);
+  opacity: 0.15;
+}
+
+.jp-r-ProgressBar-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--jp-r-progress-height);
+  background: var(--jp-r-progress-color);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+/* Something is going on, but not how much is left. */
+.jp-r-ProgressBar.jp-mod-indeterminate .jp-r-ProgressBar-fill {
+  width: 30%;
+  transform: none;
+  transition: none;
+  animation: jp-r-progress-sweep 1.4s ease-in-out infinite;
+}
+
+.jp-r-ProgressBar.jp-mod-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes jp-r-progress-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes jp-r-progress-sweep {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 340% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jp-r-ProgressBar,
+  .jp-r-ProgressBar-fill {
+    animation: none;
+    transition: none;
+  }
+
+  .jp-r-ProgressBar.jp-mod-indeterminate .jp-r-ProgressBar-fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
