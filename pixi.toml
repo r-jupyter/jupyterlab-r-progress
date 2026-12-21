@@ -1,0 +1,28 @@
+# The tools to build, test and try the extension: pixi run <task>.
+[workspace]
+name = "jupyterlab-r-progress"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-64", "osx-arm64", "win-64"]
+
+[dependencies]
+python = ">=3.11"
+pip = "*"
+nodejs = ">=22"
+jupyterlab = ">=4.0.0,<5"
+# The kernel of examples/python.ipynb, which uses the protocol from Python.
+ipykernel = "*"
+
+[tasks]
+install = "jlpm install"
+build = { cmd = "jlpm build", depends-on = ["install"] }
+test = { cmd = "jlpm test", depends-on = ["install"] }
+lint = { cmd = "jlpm lint:check", depends-on = ["install"] }
+# Installs the extension in development mode in this environment.
+# The link from a previous run is removed first: pip would follow it.
+develop = { cmd = "rm -rf $CONDA_PREFIX/share/jupyter/labextensions/@r-jupyter/jupyterlab-progress && python -m pip install -e . && jupyter labextension develop . --overwrite", depends-on = ["install"] }
+# JupyterLab with the extension. Kernels installed elsewhere, such as xeus-r's
+# xr, are found through JUPYTER_PATH.
+lab = { cmd = "jupyter lab", depends-on = ["develop"] }
+# The Playwright tests of ui-tests/, with the Python kernel. Another kernel:
+# PROGRESS_KERNEL=xr pixi run ui-test
+ui-test = { cmd = "jlpm install && jlpm playwright install chromium --only-shell && jlpm playwright test", cwd = "ui-tests", depends-on = ["develop"] }
