@@ -1,0 +1,22 @@
+{
+  "jupyter.lab.setting-icon": "ui-components:run",
+  "jupyter.lab.setting-icon-label": "Progress",
+  "title": "Progress",
+  "description": "The progress of code that runs in a kernel.",
+  "type": "object",
+  "r-jupyter.settings": true,
+  "properties": {
+    "display": {
+      "title": "Where progress shows",
+      "description": "Kernels that follow this setting, such as R with jupyter.progress, show progress there. Notifications and the status bar need their own extensions: without them, progress shows on the cell. A notebook can choose another place for itself.",
+      "type": "string",
+      "oneOf": [
+        { "const": "cell", "title": "On the cell that runs" },
+        { "const": "notifications", "title": "In a notification" },
+        { "const": "statusbar", "title": "In the status bar" }
+      ],
+      "default": "cell"
+    }
+  },
+  "additionalProperties": false
+}

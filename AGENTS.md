@@ -12,6 +12,10 @@ progressr handler, is its first user. Created from the JupyterLab extension
 template (`.copier-answers.yml`), by way of jupyterlab-r-statusbar.
 
 - `PROTOCOL.md`: the protocol, independent of any language.
+- `schema/plugin.json`: the setting `display`, where kernels should show
+  progress. The extension doesn't read it: it shares it with kernels, through
+  jupyterlab-frontend-capabilities (`"r-jupyter.settings": true`), and what
+  shows progress there reads it, as jupyter.progress does.
 - `src/protocol.ts`: the comm target and the parsing of its messages.
 - `src/tracker.ts`: progress by request, as PROTOCOL.md's lifecycle says, and
   the tooltip's text. No JupyterLab in it.

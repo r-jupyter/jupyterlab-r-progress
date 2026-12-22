@@ -16,6 +16,7 @@
     "author": "Romain François",
     "files": [
         "lib/**/*.{d.ts,eot,gif,html,jpg,js,js.map,json,png,svg,woff2,ttf}",
+        "schema/*.json",
         "style/**/*.{css,js,eot,gif,html,jpg,json,png,svg,woff2,ttf}",
         "src/**/*.{ts,tsx}"
     ],
@@ -101,6 +102,7 @@
     },
     "jupyterlab": {
         "extension": true,
+        "schemaDir": "schema",
         "outputDir": "jupyterlab_r_progress/labextension"
     },
     "prettier": {
