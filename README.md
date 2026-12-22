@@ -36,6 +36,19 @@ options(cli.progress_handlers = "progressr")
 purrr::walk(1:100, \(i) Sys.sleep(0.1), .progress = TRUE)
 ```
 
+## Where progress shows
+
+A setting, under Progress in JupyterLab's Settings Editor, chooses where: on the
+cell, in a notification or in the status bar. Kernels that follow it, such as R
+with jupyter.progress and
+[jupyter](https://github.com/r-jupyter/jupyter), show the next progress there,
+also in notebooks that are already running. It needs
+[jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities),
+which tells kernels, and notifications and the status bar need
+[jupyterlab-r-notifications](https://github.com/r-jupyter/jupyterlab-r-notifications)
+and [jupyterlab-r-statusbar](https://github.com/r-jupyter/jupyterlab-r-statusbar):
+without them, progress shows on the cell.
+
 ## Any kernel
 
 The extension knows nothing of R. Kernels report progress over comms, as
