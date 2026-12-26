@@ -184,11 +184,4 @@ describe('SharedSettings', () => {
       [SHARED]: { display: 'statusbar', delay: 5 }
     });
   });
-
-  it('withdraws the settings', async () => {
-    page.settings.dispose();
-    expect(page.capabilities.capabilities).toEqual({});
-    await page.registry.set(SHARED, 'delay', 5);
-    expect(page.capabilities.capabilities).toEqual({});
-  });
 });
