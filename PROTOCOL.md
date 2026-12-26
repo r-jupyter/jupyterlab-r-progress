@@ -120,9 +120,9 @@ it.
 - **Closing a comm** ends the progress, whoever closes it. A frontend without
   the extension closes the comm at once: the kernel ignores that, and the
   code runs on.
-- **Discovery.** A frontend with
-  [jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities)
-  tells the kernel that it speaks this protocol, under the name of its comm
+- **Discovery.** By the
+  [frontend capabilities protocol](https://github.com/r-jupyter/hera/blob/main/PROTOCOL.md),
+  a frontend tells the kernel that it speaks this protocol, under the name of its comm
   target, `r-jupyter.progress`, with the versions it speaks. Kernels don't
   have to check: a progress no frontend shows costs a few messages.
 

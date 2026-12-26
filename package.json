@@ -60,7 +60,9 @@
         "@jupyterlab/cells": "^4.0.0",
         "@jupyterlab/console": "^4.0.0",
         "@jupyterlab/notebook": "^4.0.0",
-        "@jupyterlab/services": "^7.0.0"
+        "@jupyterlab/services": "^7.0.0",
+        "@jupyterlab/settingregistry": "^4.0.0",
+        "@lumino/coreutils": "^2.0.0"
     },
     "devDependencies": {
         "@eslint/js": "^9.0.0",
