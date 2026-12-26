@@ -2,10 +2,12 @@ import type {
   JupyterFrontEnd,
   JupyterFrontEndPlugin
 } from '@jupyterlab/application';
+import { Notification } from '@jupyterlab/apputils';
 import type { ISessionContext } from '@jupyterlab/apputils';
 import type { Cell, CodeCell } from '@jupyterlab/cells';
 import { IConsoleTracker } from '@jupyterlab/console';
 import { INotebookTracker } from '@jupyterlab/notebook';
+import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import type { Kernel, KernelMessage } from '@jupyterlab/services';
 
 type ExecuteFuture = Kernel.IShellFuture<
@@ -13,7 +15,7 @@ type ExecuteFuture = Kernel.IShellFuture<
   KernelMessage.IExecuteReplyMsg
 >;
 
-import { announceCapability } from './capabilities';
+import { CapabilityAnnouncer } from './capabilities';
 import { CellProgressView } from './cell';
 import {
   COMM_TARGET,
@@ -21,6 +23,7 @@ import {
   parseMessage,
   parseOpen
 } from './protocol';
+import { SETTINGS_TARGET, SharedSettings } from './settings';
 import { ProgressTracker } from './tracker';
 
 /**
@@ -203,7 +206,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const registered = new WeakSet<Kernel.IKernelConnection>();
 
     // Kernels can tell that this frontend shows progress.
-    announceCapability(app, COMM_TARGET, PROTOCOL_VERSIONS);
+    const announcer = new CapabilityAnnouncer({
+      [COMM_TARGET]: { protocols: PROTOCOL_VERSIONS }
+    });
 
     // A kernel shut down, from this page or elsewhere, ends its progress.
     app.serviceManager.kernels.runningChanged.connect((_, running) => {
@@ -215,13 +220,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
+    // The comm target first: the kernel may open a comm as soon as it hears.
+    const follow = (sessionContext: ISessionContext) => {
+      watch(sessionContext, tracker, cells, registered);
+      announcer.watch(sessionContext);
+    };
     for (const tracked of [notebooks, consoles]) {
-      tracked?.forEach(panel =>
-        watch(panel.sessionContext, tracker, cells, registered)
-      );
-      tracked?.widgetAdded.connect((_, panel) =>
-        watch(panel.sessionContext, tracker, cells, registered)
-      );
+      tracked?.forEach(panel => follow(panel.sessionContext));
+      tracked?.widgetAdded.connect((_, panel) => follow(panel.sessionContext));
     }
 
     console.log(
@@ -230,4 +236,86 @@ const plugin: JupyterFrontEndPlugin<void> = {
   }
 };
 
-export default plugin;
+/**
+ * Registers the comm target of the settings requests on each kernel a session
+ * connects to. JupyterLab keeps the targets of a connection across restarts.
+ */
+function serveSettings(
+  sessionContext: ISessionContext,
+  settings: SharedSettings,
+  served: WeakSet<Kernel.IKernelConnection>
+): void {
+  const connect = () => {
+    const kernel = sessionContext.session?.kernel;
+    // In a page, one connection per kernel handles comms.
+    if (!kernel || !kernel.handleComms || served.has(kernel)) {
+      return;
+    }
+    served.add(kernel);
+    kernel.registerCommTarget(SETTINGS_TARGET, (comm, msg) => {
+      // Not awaited: the kernel's other messages don't wait for the server
+      // to save a setting.
+      void settings.request(msg.content.data).then(reply => {
+        if (reply.status === 'error') {
+          const message =
+            'message' in reply
+              ? reply.message
+              : 'The request is in a version this frontend does not speak.';
+          // The kernel hears of it after the cell that asked has ended, when
+          // it has no output to say it in.
+          Notification.error(
+            `A kernel could not change a setting. ${message}`,
+            // Shown until it is dismissed, not only kept in the list.
+            { autoClose: false }
+          );
+        }
+        if (!comm.isDisposed) {
+          comm.close(reply as never);
+        }
+      });
+    });
+  };
+  sessionContext.kernelChanged.connect(connect);
+  sessionContext.disposed.connect(() => {
+    sessionContext.kernelChanged.disconnect(connect);
+  });
+  connect();
+}
+
+/**
+ * Shares settings with kernels, such as where progress shows. Apart from the
+ * progress, so that it can be disabled without it.
+ */
+const settingsPlugin: JupyterFrontEndPlugin<void> = {
+  id: '@r-jupyter/jupyterlab-progress:settings',
+  description:
+    'Shares with kernels the settings of the extensions that say so in their schema',
+  autoStart: true,
+  requires: [ISettingRegistry],
+  optional: [INotebookTracker, IConsoleTracker],
+  activate: (
+    app: JupyterFrontEnd,
+    registry: ISettingRegistry,
+    notebooks: INotebookTracker | null,
+    consoles: IConsoleTracker | null
+  ) => {
+    // On an announcement of its own, which changes with the settings.
+    const announcer = new CapabilityAnnouncer({});
+    const settings = new SharedSettings(registry, capability =>
+      announcer.set(SETTINGS_TARGET, capability)
+    );
+    void settings.start();
+
+    const served = new WeakSet<Kernel.IKernelConnection>();
+    const follow = (sessionContext: ISessionContext) => {
+      serveSettings(sessionContext, settings, served);
+      announcer.watch(sessionContext);
+    };
+    for (const tracked of [notebooks, consoles]) {
+      tracked?.forEach(panel => follow(panel.sessionContext));
+      tracked?.widgetAdded.connect((_, panel) => follow(panel.sessionContext));
+    }
+  }
+};
+
+export default [plugin, settingsPlugin];

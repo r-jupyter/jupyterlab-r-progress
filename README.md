@@ -42,9 +42,8 @@ A setting, under Progress in JupyterLab's Settings Editor, chooses where: on the
 cell, in a notification or in the status bar. Kernels that follow it, such as R
 with jupyter.progress and
 [jupyter](https://github.com/r-jupyter/jupyter), show the next progress there,
-also in notebooks that are already running. It needs
-[jupyterlab-frontend-capabilities](https://github.com/r-jupyter/jupyterlab-frontend-capabilities),
-which tells kernels, and notifications and the status bar need
+also in notebooks that are already running. Notifications and the status bar
+need
 [jupyterlab-r-notifications](https://github.com/r-jupyter/jupyterlab-r-notifications)
 and [jupyterlab-r-statusbar](https://github.com/r-jupyter/jupyterlab-r-statusbar):
 without them, progress shows on the cell.
