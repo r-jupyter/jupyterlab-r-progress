@@ -35,6 +35,9 @@ options(cli.progress_handlers = "progressr")
 purrr::walk(1:100, \(i) Sys.sleep(0.1), .progress = TRUE)
 ```
 
+[examples/progress.ipynb](examples/progress.ipynb) is a tour from R: progress on
+the cell, in a notification, in the status bar, and in a way of your own.
+
 ## Where progress shows
 
 A setting, under Progress in JupyterLab's Settings Editor, chooses where: on the
