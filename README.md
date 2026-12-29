@@ -3,9 +3,7 @@
 [![Github Actions Status](https://github.com/r-jupyter/jupyterlab-r-progress/workflows/Build/badge.svg)](https://github.com/r-jupyter/jupyterlab-r-progress/actions/workflows/build.yml)
 
 > [!NOTE]
-> Not released yet. From R, it needs the next release of the
-> [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel, 1.0.0, which is
-> not out yet either.
+> Not released yet: the first release, 0.1.0, is in preparation.
 
 A JupyterLab extension that shows the progress of code running in a kernel as
 a thin bar along the bottom edge of the cell that runs it, like a browser's
@@ -24,17 +22,21 @@ loading indicator.
 - **Determinate or not**, with the theme's colours, and the message, the
   steps done and the time elapsed in a tooltip.
 
-From R, with [jupyter.progress](https://github.com/r-jupyter/jupyter.progress),
-a [progressr](https://progressr.futureverse.org) handler, existing code shows
-its progress without knowing about Jupyter, including cli's bars:
+From R, with the [xeus-r](https://github.com/jupyter-xeus/xeus-r) kernel and
+[jupyter.progress](https://github.com/r-jupyter/jupyter.progress), a
+[progressr](https://progressr.futureverse.org) handler, existing code shows its
+progress without knowing about Jupyter, including cli's bars:
 
 ```r
 progressr::handlers(global = TRUE)
-progressr::handlers(jupyter.progress::handler_jupyter())
+progressr::handlers(jupyter.progress::handler_jupyter_cell())
 options(cli.progress_handlers = "progressr")
 
 purrr::walk(1:100, \(i) Sys.sleep(0.1), .progress = TRUE)
 ```
+
+[examples/progress.ipynb](examples/progress.ipynb) is a tour from R: progress on
+the cell, in a notification, in the status bar, and in a way of your own.
 
 ## Where progress shows
 
@@ -70,12 +72,28 @@ progress.close()
 ## Requirements
 
 - JupyterLab >= 4.0.0
+- A kernel that speaks the protocol: xeus-r 1.0.0 or later with the R package
+  jupyter.progress, or any kernel with comms.
 
 ## Install
 
+Once it is released, it will be on conda-forge, and bring the xeus-r kernel with
+it. With [Pixi](https://pixi.sh), in a project that uses conda-forge:
+
 ```sh
-pip install jupyterlab-r-progress
+pixi add jupyterlab jupyterlab-r-progress
 ```
+
+or with conda or mamba:
+
+```sh
+conda install -c conda-forge jupyterlab jupyterlab-r-progress
+```
+
+From R, progress comes from the R package
+[jupyter.progress](https://github.com/r-jupyter/jupyter.progress), which is
+installed separately. To install the extension from source, see the
+[Contributing Guide](CONTRIBUTING.md).
 
 ## Why
 
@@ -88,10 +106,10 @@ bars that redraw leave remnants in JupyterLab
 and text bars are saved with the outputs, stale. The history is in
 [jupyter-xeus/xeus-r#98](https://github.com/jupyter-xeus/xeus-r/issues/98).
 
-Progress in the status bar and in notifications is planned, in
-[jupyter.statusbar](https://github.com/r-jupyter/jupyter.statusbar) and
-[jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications),
-tracked in the [roadmap](https://github.com/r-jupyter/roadmap).
+From R, jupyter.progress also shows progress in the status bar, with
+[jupyter.statusbar](https://github.com/r-jupyter/jupyter.statusbar), and in
+notifications, with
+[jupyter.notifications](https://github.com/r-jupyter/jupyter.notifications).
 
 ## Contributing
 

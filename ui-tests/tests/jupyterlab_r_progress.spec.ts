@@ -41,7 +41,7 @@ const CODE: Record<string, Record<Step, string>> = {
   xr: {
     setup: [
       'progressr::handlers(global = TRUE)',
-      'progressr::handlers(jupyter.progress::handler_jupyter())',
+      'progressr::handlers(jupyter.progress::handler_jupyter_cell())',
       'options(cli.progress_handlers = "progressr", cli.progress_show_after = 0)',
       'steps <- function(n, delay = 0.3) {',
       '  p <- progressr::progressor(n)',
