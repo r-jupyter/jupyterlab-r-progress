@@ -2,9 +2,6 @@
 
 [![Github Actions Status](https://github.com/r-jupyter/jupyterlab-r-progress/workflows/Build/badge.svg)](https://github.com/r-jupyter/jupyterlab-r-progress/actions/workflows/build.yml)
 
-> [!NOTE]
-> Not released yet: the first release, 0.1.0, is in preparation.
-
 A JupyterLab extension that shows the progress of code running in a kernel as
 a thin bar along the bottom edge of the cell that runs it, like a browser's
 loading indicator.
@@ -77,8 +74,8 @@ progress.close()
 
 ## Install
 
-Once it is released, it will be on conda-forge, and bring the xeus-r kernel with
-it. With [Pixi](https://pixi.sh), in a project that uses conda-forge:
+From conda-forge, which brings the xeus-r kernel with it. With
+[Pixi](https://pixi.sh), in a project that uses conda-forge:
 
 ```sh
 pixi add jupyterlab jupyterlab-r-progress
@@ -92,8 +89,8 @@ conda install -c conda-forge jupyterlab jupyterlab-r-progress
 
 From R, progress comes from the R package
 [jupyter.progress](https://github.com/r-jupyter/jupyter.progress), which is
-installed separately. To install the extension from source, see the
-[Contributing Guide](CONTRIBUTING.md).
+installed separately: `r-jupyter.progress` on conda-forge. To install the
+extension from source, see the [Contributing Guide](CONTRIBUTING.md).
 
 ## Why
 
